@@ -1,0 +1,56 @@
+name: sdk-ci
+
+# Build and test only the crates consumed by trading_bot
+# (nautilus-backtest, nautilus-common, nautilus-model, nautilus-core).
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    tags:
+      - "sdk-v*"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustc --version
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: sdk-ci-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: sdk-ci-${{ runner.os }}-
+
+      - name: Build consumed crates
+        run: >-
+          cargo build --locked
+          -p nautilus-core -p nautilus-model -p nautilus-common -p nautilus-backtest
+
+      - name: Test consumed crates
+        run: >-
+          cargo test --locked
+          -p nautilus-core -p nautilus-model -p nautilus-common -p nautilus-backtest
+          --lib --tests
