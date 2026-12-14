@@ -580,6 +580,8 @@ including supply chain security, see <https://market-simulator/security/>.
 
 ## License
 
+For provenance, dependency licenses, and distribution guidance (including desktop/closed-source use), see [LICENSING.md](LICENSING.md).
+
 The source code for Market Simulator is available on GitHub under the [GNU Lesser General Public License v3.0](https://www.gnu.org/licenses/lgpl-3.0.en.html).
 Contributions to the project are welcome and require the completion of a standard [Contributor License Agreement (CLA)](https://github.com/market-simulator-team/market_simulator/blob/develop/CLA.md).
 
