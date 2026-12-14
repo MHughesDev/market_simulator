@@ -34,6 +34,14 @@ jobs:
           rustup show active-toolchain || rustup toolchain install
           rustc --version
 
+      # Logging tests initialise a process-global logger; nextest runs each
+      # test in its own process (as upstream does), plain `cargo test` does not.
+      # https://github.com/taiki-e/install-action
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@db5fb34fa772531a3ece57ca434f579eb334e0fb # v2.75.30
+        with:
+          tool: cargo-nextest@0.9.137
+
       - name: Build consumed crates
         run: >-
           cargo build --locked
@@ -41,6 +49,6 @@ jobs:
 
       - name: Test consumed crates
         run: >-
-          cargo test --locked
+          cargo nextest run --locked --no-fail-fast --profile ci
           -p nautilus-core -p nautilus-model -p nautilus-common -p nautilus-backtest
           --lib --tests
