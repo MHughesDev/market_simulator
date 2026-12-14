@@ -1,0 +1,54 @@
+name: sdk-ci
+
+# Build and test only the crates consumed by trading_bot
+# (nautilus-backtest, nautilus-common, nautilus-model, nautilus-core).
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    tags:
+      - "sdk-v*"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustc --version
+
+      # Logging tests initialise a process-global logger; nextest runs each
+      # test in its own process (as upstream does), plain `cargo test` does not.
+      # https://github.com/taiki-e/install-action
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@db5fb34fa772531a3ece57ca434f579eb334e0fb # v2.75.30
+        with:
+          tool: cargo-nextest@0.9.137
+
+      - name: Build consumed crates
+        run: >-
+          cargo build --locked
+          -p nautilus-core -p nautilus-model -p nautilus-common -p nautilus-backtest
+
+      - name: Test consumed crates
+        run: >-
+          cargo nextest run --locked --no-fail-fast --profile ci
+          -p nautilus-core -p nautilus-model -p nautilus-common -p nautilus-backtest
+          --lib --tests
